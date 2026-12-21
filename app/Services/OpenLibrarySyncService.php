@@ -4,15 +4,16 @@ namespace App\Services;
 
 use App\Models\Book;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 class OpenLibrarySyncService
 {
     private string $baseUrl = 'https://openlibrary.org/search.json';
 
     /**
-     * Mengambil data dari Open Library Search API dan menyinkronkannya ke tabel books.
-     *
      * @return array{total_fetched: int, total_inserted: int, total_updated: int}
      */
     public function sync(string $query = 'laravel', int $limit = 10, ?CarbonImmutable $incomingSyncedAt = null): array
@@ -23,6 +24,22 @@ class OpenLibrarySyncService
             'User-Agent' => 'KatalogBukuLaravel/1.0 (mahasiswa-t3@example.com)',
         ])
             ->timeout(15)
+            ->retry(
+                3,
+                fn (int $attempt, Throwable $exception) => $attempt * 2000, // backoff: 2s, 4s, 6s
+                function (Throwable $exception, mixed $request) {
+                    if ($exception instanceof ConnectionException) {
+                        return true; // timeout / masalah koneksi jaringan
+                    }
+
+                    if (method_exists($exception, 'response') && $exception->response instanceof Response) {
+                        return $exception->response->status() === 429 || $exception->response->serverError();
+                    }
+
+                    return false;
+                },
+                throw: false
+            )
             ->get($this->baseUrl, [
                 'q' => $query,
                 'limit' => $limit,
@@ -82,8 +99,6 @@ class OpenLibrarySyncService
                 continue;
             }
 
-            // Aturan konflik last-write-wins berbasis synced_at:
-            // data dengan synced_at lebih baru menggantikan data lokal.
             $localSyncedAt = $existingBook->synced_at
                 ? CarbonImmutable::instance($existingBook->synced_at)
                 : null;
