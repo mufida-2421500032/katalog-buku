@@ -1,0 +1,105 @@
+{
+    "numFound": 60,
+    "start": 0,
+    "numFoundExact": true,
+    "num_found": 60,
+    "documentation_url": "https://openlibrary.org/dev/docs/api/search",
+    "q": "laravel",
+    "offset": null,
+    "docs": [
+        {
+            "author_key": [
+                "OL63258A"
+            ],
+            "author_name": [
+                "Sir Max Beerbohm"
+            ],
+            "cover_edition_key": "OL41825556M",
+            "cover_i": 13730669,
+            "ebook_access": "no_ebook",
+            "edition_count": 1,
+            "first_publish_year": 2019,
+            "has_fulltext": false,
+            "key": "/works/OL30423135W",
+            "language": [
+                "eng"
+            ],
+            "public_scan_b": false,
+            "title": "Laravel"
+        },
+        {
+            "author_key": [
+                "OL7494903A"
+            ],
+            "author_name": [
+                "Sanjib Sinha"
+            ],
+            "cover_edition_key": "OL30110991M",
+            "cover_height": 500,
+            "cover_i": 10434560,
+            "cover_width": 350,
+            "ebook_access": "no_ebook",
+            "edition_count": 1,
+            "first_publish_year": 2019,
+            "has_fulltext": false,
+            "key": "/works/OL22070359W",
+            "public_scan_b": false,
+            "title": "Beginning Laravel"
+        },
+        {
+            "author_key": [
+                "OL1608836A"
+            ],
+            "author_name": [
+                "David Carr"
+            ],
+            "ebook_access": "no_ebook",
+            "edition_count": 1,
+            "first_publish_year": 2021,
+            "has_fulltext": false,
+            "key": "/works/OL27554202W",
+            "language": [
+                "eng"
+            ],
+            "public_scan_b": false,
+            "title": "Laravel"
+        },
+        {
+            "cover_edition_key": "OL32026583M",
+            "cover_i": 10693030,
+            "ebook_access": "no_ebook",
+            "edition_count": 1,
+            "first_publish_year": 2020,
+            "has_fulltext": false,
+            "key": "/works/OL24228092W",
+            "language": [
+                "eng"
+            ],
+            "public_scan_b": false,
+            "title": "Laravel Secrets"
+        },
+        {
+            "author_key": [
+                "OL7497444A"
+            ],
+            "author_name": [
+                "Matt Stauffer"
+            ],
+            "cover_edition_key": "OL26836910M",
+            "cover_height": 500,
+            "cover_i": 8512402,
+            "cover_width": 381,
+            "ebook_access": "no_ebook",
+            "edition_count": 3,
+            "first_publish_year": 2016,
+            "has_fulltext": false,
+            "key": "/works/OL19546322W",
+            "language": [
+                "eng"
+            ],
+            "public_scan_b": false,
+            "subtitle": "Up and Running",
+            "title": "Laravel"
+        }
+    ]
+}
