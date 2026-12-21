@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Book extends Model
 {
@@ -20,5 +21,10 @@ class Book extends Model
             'first_publish_year' => 'integer',
             'synced_at' => 'datetime',
         ];
+    }
+
+    public function lastSyncLog(): BelongsTo
+    {
+        return $this->belongsTo(SyncLog::class, 'last_sync_log_id');
     }
 }

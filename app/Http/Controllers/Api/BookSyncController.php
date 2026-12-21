@@ -57,4 +57,11 @@ class BookSyncController extends Controller
             'data' => SyncLog::latest('id')->get(),
         ]);
     }
+
+    public function show(SyncLog $syncLog): JsonResponse
+    {
+        return response()->json([
+            'data' => $syncLog->load('books'),
+        ]);
+    }
 }

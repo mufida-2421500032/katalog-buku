@@ -51,7 +51,7 @@ class SyncOpenLibraryBooksJob implements ShouldQueue
                 ? CarbonImmutable::parse($this->syncedAt)
                 : CarbonImmutable::now();
 
-            $result = $syncService->sync($this->query, $this->limit, $incomingSyncedAt);
+            $result = $syncService->sync($this->query, $this->limit, $incomingSyncedAt, $log->id);
 
             $log->update([
                 'finished_at' => CarbonImmutable::now(),

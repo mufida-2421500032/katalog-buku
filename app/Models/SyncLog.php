@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SyncLog extends Model
 {
@@ -24,5 +25,10 @@ class SyncLog extends Model
             'total_inserted' => 'integer',
             'total_updated' => 'integer',
         ];
+    }
+
+    public function books(): HasMany
+    {
+        return $this->hasMany(Book::class, 'last_sync_log_id');
     }
 }

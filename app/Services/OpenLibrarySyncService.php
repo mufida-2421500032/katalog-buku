@@ -20,7 +20,7 @@ class OpenLibrarySyncService
     /**
      * @return array{total_fetched: int, total_inserted: int, total_updated: int}
      */
-    public function sync(string $query = 'laravel', int $limit = 10, ?CarbonImmutable $incomingSyncedAt = null): array
+    public function sync(string $query = 'laravel', int $limit = 10, ?CarbonImmutable $incomingSyncedAt = null, ?int $syncLogId = null): array
     {
         $syncTimestamp = $incomingSyncedAt ?? CarbonImmutable::now();
 
@@ -90,6 +90,7 @@ class OpenLibrarySyncService
                     'author_name' => $authorName,
                     'first_publish_year' => $firstPublishYear,
                     'synced_at' => $syncTimestamp,
+                    'last_sync_log_id' => $syncLogId,
                 ]);
                 $totalInserted++;
                 continue;
