@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'openlibrary' => [
+    'contact_email' => env('OPENLIBRARY_CONTACT_EMAIL'),
+    ],
+
 ];

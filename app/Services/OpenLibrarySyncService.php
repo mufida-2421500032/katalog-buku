@@ -5,13 +5,17 @@ namespace App\Services;
 use App\Models\Book;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class OpenLibrarySyncService
 {
     private string $baseUrl = 'https://openlibrary.org/search.json';
+
+    private const MAX_ATTEMPTS = 3; // 1 percobaan awal + 2 percobaan ulang
+
+    private const MAX_WAIT_SECONDS = 10;
 
     /**
      * @return array{total_fetched: int, total_inserted: int, total_updated: int}
@@ -20,24 +24,16 @@ class OpenLibrarySyncService
     {
         $syncTimestamp = $incomingSyncedAt ?? CarbonImmutable::now();
 
-        $response = Http::withHeaders([
-            'User-Agent' => 'KatalogBukuLaravel/1.0 (mahasiswa-t3@example.com)',
-        ])
-            ->timeout(15)
+        $contact = config('services.openlibrary.contact_email');
+        $userAgent = 'KatalogBukuLaravel/1.0' . ($contact ? " ({$contact})" : '');
+
+        $response = Http::withHeaders(['User-Agent' => $userAgent])
+            ->connectTimeout(5)
+            ->timeout(10)
             ->retry(
-                3,
-                fn (int $attempt, Throwable $exception) => $attempt * 2000, // backoff: 2s, 4s, 6s
-                function (Throwable $exception, mixed $request) {
-                    if ($exception instanceof ConnectionException) {
-                        return true; // timeout / masalah koneksi jaringan
-                    }
-
-                    if (method_exists($exception, 'response') && $exception->response instanceof Response) {
-                        return $exception->response->status() === 429 || $exception->response->serverError();
-                    }
-
-                    return false;
-                },
+                self::MAX_ATTEMPTS,
+                fn (int $attempt, Throwable $e) => $this->retryDelayMs($attempt, $e),
+                fn (Throwable $e) => $this->shouldRetry($e),
                 throw: false
             )
             ->get($this->baseUrl, [
@@ -119,5 +115,50 @@ class OpenLibrarySyncService
             'total_inserted' => $totalInserted,
             'total_updated' => $totalUpdated,
         ];
+    }
+
+    private function shouldRetry(Throwable $e): bool
+    {
+        if ($e instanceof ConnectionException) {
+            return true; // timeout atau gangguan jaringan
+        }
+
+        if (! $e instanceof RequestException) {
+            return false;
+        }
+
+        if ($e->response->status() !== 429 && ! $e->response->serverError()) {
+            return false;
+        }
+
+        // Jika server meminta menunggu lebih lama dari batas, jangan coba lebih awal.
+        $retryAfter = $this->retryAfterSeconds($e);
+
+        return $retryAfter === null || $retryAfter <= self::MAX_WAIT_SECONDS;
+    }
+
+    private function retryDelayMs(int $attempt, Throwable $e): int
+    {
+        $backoff = 2 ** $attempt; // 2 detik, lalu 4 detik
+        $retryAfter = $e instanceof RequestException ? $this->retryAfterSeconds($e) : null;
+
+        return max($backoff, $retryAfter ?? 0) * 1000;
+    }
+
+    private function retryAfterSeconds(RequestException $e): ?int
+    {
+        $header = trim($e->response->header('Retry-After'));
+
+        if ($header === '') {
+            return null;
+        }
+
+        if (ctype_digit($header)) {
+            return (int) $header;
+        }
+
+        $date = strtotime($header); // format tanggal HTTP
+
+        return $date === false ? null : max(0, $date - time());
     }
 }
