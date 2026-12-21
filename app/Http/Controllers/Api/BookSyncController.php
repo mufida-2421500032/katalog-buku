@@ -5,14 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Jobs\SyncOpenLibraryBooksJob;
 use App\Models\SyncLog;
-use App\Services\OpenLibrarySyncService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
 
 class BookSyncController extends Controller
 {
-    public function sync(Request $request, OpenLibrarySyncService $syncService): JsonResponse
+    public function sync(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -31,21 +32,21 @@ class BookSyncController extends Controller
         ]);
 
         try {
-            $job = new SyncOpenLibraryBooksJob($query, $limit, $log->id);
-            $updatedLog = $job->handle($syncService);
+            // dispatchSync: berjalan langsung di request ini, tanpa queue worker.
+            SyncOpenLibraryBooksJob::dispatchSync($query, $limit, $log->id);
 
             return response()->json([
                 'message' => 'Sinkronisasi buku selesai.',
-                'sync_log' => $updatedLog,
+                'sync_log' => $log->fresh(),
             ], 200);
         } catch (Throwable $e) {
-            $failedLog = $log->fresh();
+            // Detail exception hanya ada di storage/logs/laravel.log.
+            $status = ($e instanceof ConnectionException || $e instanceof RequestException) ? 502 : 500;
 
             return response()->json([
                 'message' => 'Sinkronisasi gagal diproses.',
-                'error' => $e->getMessage(),
-                'sync_log' => $failedLog,
-            ], 502);
+                'sync_log' => $log->fresh(),
+            ], $status);
         }
     }
 

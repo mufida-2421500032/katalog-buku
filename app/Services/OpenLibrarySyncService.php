@@ -6,6 +6,7 @@ use App\Models\Book;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -50,78 +51,84 @@ class OpenLibrarySyncService
         }
 
         $totalFetched = count($docs);
-        $totalInserted = 0;
-        $totalUpdated = 0;
 
-        foreach ($docs as $doc) {
-            if (!is_array($doc)) {
-                continue;
-            }
+        // Semua penulisan dalam satu transaksi: jika ada yang gagal, tidak ada data parsial.
+        [$totalInserted, $totalUpdated] = DB::transaction(function () use ($docs, $syncTimestamp, $syncLogId) {
+            $inserted = 0;
+            $updated = 0;
 
-            $workKey = isset($doc['key']) ? trim((string) $doc['key']) : '';
-            if ($workKey === '') {
-                continue;
-            }
-
-            $title = isset($doc['title']) && trim((string) $doc['title']) !== ''
-                ? trim((string) $doc['title'])
-                : 'Tanpa Judul';
-
-            $authorName = null;
-            if (isset($doc['author_name']) && is_array($doc['author_name']) && count($doc['author_name']) > 0) {
-                $cleanAuthors = array_values(array_filter(
-                    array_map(fn ($a) => trim((string) $a), $doc['author_name']),
-                    fn ($a) => $a !== ''
-                ));
-                if (count($cleanAuthors) > 0) {
-                    $authorName = implode(', ', $cleanAuthors);
+            foreach ($docs as $doc) {
+                if (!is_array($doc)) {
+                    continue;
                 }
-            }
 
-            $firstPublishYear = isset($doc['first_publish_year']) && is_numeric($doc['first_publish_year'])
-                ? (int) $doc['first_publish_year']
-                : null;
+                $workKey = isset($doc['key']) ? trim((string) $doc['key']) : '';
+                if ($workKey === '') {
+                    continue;
+                }
 
-            $existingBook = Book::where('external_id', $workKey)->first();
+                $title = isset($doc['title']) && trim((string) $doc['title']) !== ''
+                    ? mb_substr(trim((string) $doc['title']), 0, 255)
+                    : 'Tanpa Judul';
 
-            if (!$existingBook) {
-                Book::create([
-                    'external_id' => $workKey,
-                    'title' => $title,
+                $authorName = null;
+                if (isset($doc['author_name']) && is_array($doc['author_name']) && count($doc['author_name']) > 0) {
+                    $cleanAuthors = array_values(array_filter(
+                        array_map(fn ($a) => trim((string) $a), $doc['author_name']),
+                        fn ($a) => $a !== ''
+                    ));
+                    if (count($cleanAuthors) > 0) {
+                        $authorName = implode(', ', $cleanAuthors);
+                    }
+                }
+
+                $firstPublishYear = isset($doc['first_publish_year']) && is_numeric($doc['first_publish_year'])
+                    ? (int) $doc['first_publish_year']
+                    : null;
+
+                $existingBook = Book::where('external_id', $workKey)->first();
+
+                if (!$existingBook) {
+                    Book::create([
+                        'external_id' => $workKey,
+                        'title' => $title,
+                        'author_name' => $authorName,
+                        'first_publish_year' => $firstPublishYear,
+                        'synced_at' => $syncTimestamp,
+                        'last_sync_log_id' => $syncLogId,
+                    ]);
+                    $inserted++;
+                    continue;
+                }
+
+                // Last-write-wins: data sumber menang hanya jika diubah
+                // SETELAH penulisan terakhir pada data lokal (keduanya UTC).
+                $sourceModifiedAt = isset($doc['last_modified_i']) && is_numeric($doc['last_modified_i'])
+                    ? CarbonImmutable::createFromTimestampUTC((int) $doc['last_modified_i'])
+                    : null;
+
+                $localSyncedAt = $existingBook->synced_at;
+
+                if ($localSyncedAt !== null && ($sourceModifiedAt === null || ! $sourceModifiedAt->greaterThan($localSyncedAt))) {
+                    continue;
+                }
+
+                // Field yang tidak dikirim sumber tidak menghapus data lokal.
+                $incoming = array_filter([
+                    'title' => $title === 'Tanpa Judul' ? null : $title,
                     'author_name' => $authorName,
                     'first_publish_year' => $firstPublishYear,
+                ], fn ($value) => $value !== null);
+
+                $existingBook->update($incoming + [
                     'synced_at' => $syncTimestamp,
                     'last_sync_log_id' => $syncLogId,
                 ]);
-                $totalInserted++;
-                continue;
+                $updated++;
             }
 
-            // Last-write-wins: data sumber menang hanya jika diubah
-            // SETELAH penulisan terakhir pada data lokal (keduanya UTC).
-            $sourceModifiedAt = isset($doc['last_modified_i']) && is_numeric($doc['last_modified_i'])
-                ? CarbonImmutable::createFromTimestampUTC((int) $doc['last_modified_i'])
-                : null;
-
-            $localSyncedAt = $existingBook->synced_at;
-
-            if ($localSyncedAt !== null && ($sourceModifiedAt === null || ! $sourceModifiedAt->greaterThan($localSyncedAt))) {
-                continue;
-            }
-
-            // Field yang tidak dikirim sumber tidak menghapus data lokal.
-            $incoming = array_filter([
-                'title' => $title === 'Tanpa Judul' ? null : $title,
-                'author_name' => $authorName,
-                'first_publish_year' => $firstPublishYear,
-            ], fn ($value) => $value !== null);
-
-            $existingBook->update($incoming + [
-                'synced_at' => $syncTimestamp,
-                'last_sync_log_id' => $syncLogId,
-            ]);
-            $totalUpdated++;
-        }
+            return [$inserted, $updated];
+        });
 
         return [
             'total_fetched' => $totalFetched,
@@ -173,5 +180,26 @@ class OpenLibrarySyncService
         $date = strtotime($header); // format tanggal HTTP
 
         return $date === false ? null : max(0, $date - time());
+    }
+
+    /**
+     * Ringkasan error yang aman disimpan di sync_logs dan ditampilkan ke klien.
+     * Detail lengkap hanya masuk storage/logs/laravel.log.
+     */
+    public static function describeError(Throwable $e): string
+    {
+        if ($e instanceof ConnectionException) {
+            $detail = strtok($e->getMessage(), "\n");
+
+            return 'Gagal terhubung ke Open Library: ' . mb_substr((string) $detail, 0, 200);
+        }
+
+        if ($e instanceof RequestException) {
+            $status = $e->response->status();
+
+            return "Open Library membalas HTTP {$status}" . ($status === 429 ? ' (batas laju terlampaui).' : '.');
+        }
+
+        return 'Terjadi kesalahan internal saat memproses data sinkronisasi.';
     }
 }

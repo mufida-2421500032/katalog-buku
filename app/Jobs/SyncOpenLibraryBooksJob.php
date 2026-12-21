@@ -7,13 +7,15 @@ use App\Services\OpenLibrarySyncService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class SyncOpenLibraryBooksJob implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 2;
+    // Percobaan ulang HTTP ditangani service; job tidak diulang otomatis.
+    public int $tries = 1;
 
     public function __construct(
         public string $query = 'laravel',
@@ -58,9 +60,14 @@ class SyncOpenLibraryBooksJob implements ShouldQueue
 
             return $log->fresh();
         } catch (Throwable $e) {
+            Log::error('Sinkronisasi Open Library gagal.', [
+                'sync_log_id' => $log->id,
+                'exception' => $e,
+            ]);
+
             $log->update([
                 'finished_at' => CarbonImmutable::now(),
-                'error_message' => $e->getMessage(),
+                'error_message' => OpenLibrarySyncService::describeError($e),
             ]);
 
             throw $e;
@@ -72,7 +79,7 @@ class SyncOpenLibraryBooksJob implements ShouldQueue
         if ($this->syncLogId) {
             SyncLog::where('id', $this->syncLogId)->update([
                 'finished_at' => CarbonImmutable::now(),
-                'error_message' => $exception->getMessage(),
+                'error_message' => OpenLibrarySyncService::describeError($exception),
             ]);
         }
     }
