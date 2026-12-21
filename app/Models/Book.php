@@ -13,6 +13,7 @@ class Book extends Model
         'author_name',
         'first_publish_year',
         'synced_at',
+        'last_sync_log_id',
     ];
 
     protected function casts(): array

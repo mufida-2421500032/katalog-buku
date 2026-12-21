@@ -106,6 +106,7 @@ class OpenLibrarySyncService
                     'author_name' => $authorName,
                     'first_publish_year' => $firstPublishYear,
                     'synced_at' => $syncTimestamp,
+                    'last_sync_log_id' => $syncLogId,
                 ]);
                 $totalUpdated++;
             }
