@@ -17,12 +17,10 @@ class BookSyncController extends Controller
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'synced_at' => ['nullable', 'date'],
         ]);
 
         $query = $validated['q'] ?? 'laravel';
         $limit = $validated['limit'] ?? 10;
-        $syncedAt = $validated['synced_at'] ?? null;
 
         $log = SyncLog::create([
             'started_at' => now(),
@@ -33,7 +31,7 @@ class BookSyncController extends Controller
         ]);
 
         try {
-            $job = new SyncOpenLibraryBooksJob($query, $limit, $syncedAt, $log->id);
+            $job = new SyncOpenLibraryBooksJob($query, $limit, $log->id);
             $updatedLog = $job->handle($syncService);
 
             return response()->json([
@@ -51,17 +49,17 @@ class BookSyncController extends Controller
         }
     }
 
-    public function logs(): JsonResponse
-    {
-        return response()->json([
-            'data' => SyncLog::latest('id')->get(),
-        ]);
-    }
-
     public function show(SyncLog $syncLog): JsonResponse
     {
         return response()->json([
             'data' => $syncLog->load('books'),
+        ]);
+    }
+
+    public function logs(): JsonResponse
+    {
+        return response()->json([
+            'data' => SyncLog::latest('id')->get(),
         ]);
     }
 }

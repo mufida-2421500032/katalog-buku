@@ -20,9 +20,9 @@ class OpenLibrarySyncService
     /**
      * @return array{total_fetched: int, total_inserted: int, total_updated: int}
      */
-    public function sync(string $query = 'laravel', int $limit = 10, ?CarbonImmutable $incomingSyncedAt = null, ?int $syncLogId = null): array
+    public function sync(string $query = 'laravel', int $limit = 10, ?int $syncLogId = null): array
     {
-        $syncTimestamp = $incomingSyncedAt ?? CarbonImmutable::now();
+        $syncTimestamp = CarbonImmutable::now();
 
         $contact = config('services.openlibrary.contact_email');
         $userAgent = 'KatalogBukuLaravel/1.0' . ($contact ? " ({$contact})" : '');
@@ -39,6 +39,7 @@ class OpenLibrarySyncService
             ->get($this->baseUrl, [
                 'q' => $query,
                 'limit' => $limit,
+                'fields' => 'key,title,author_name,first_publish_year,last_modified_i',
             ]);
 
         $response->throw();
@@ -96,20 +97,30 @@ class OpenLibrarySyncService
                 continue;
             }
 
-            $localSyncedAt = $existingBook->synced_at
-                ? CarbonImmutable::instance($existingBook->synced_at)
+            // Last-write-wins: data sumber menang hanya jika diubah
+            // SETELAH penulisan terakhir pada data lokal (keduanya UTC).
+            $sourceModifiedAt = isset($doc['last_modified_i']) && is_numeric($doc['last_modified_i'])
+                ? CarbonImmutable::createFromTimestampUTC((int) $doc['last_modified_i'])
                 : null;
 
-            if ($localSyncedAt === null || $syncTimestamp->greaterThan($localSyncedAt)) {
-                $existingBook->update([
-                    'title' => $title,
-                    'author_name' => $authorName,
-                    'first_publish_year' => $firstPublishYear,
-                    'synced_at' => $syncTimestamp,
-                    'last_sync_log_id' => $syncLogId,
-                ]);
-                $totalUpdated++;
+            $localSyncedAt = $existingBook->synced_at;
+
+            if ($localSyncedAt !== null && ($sourceModifiedAt === null || ! $sourceModifiedAt->greaterThan($localSyncedAt))) {
+                continue;
             }
+
+            // Field yang tidak dikirim sumber tidak menghapus data lokal.
+            $incoming = array_filter([
+                'title' => $title === 'Tanpa Judul' ? null : $title,
+                'author_name' => $authorName,
+                'first_publish_year' => $firstPublishYear,
+            ], fn ($value) => $value !== null);
+
+            $existingBook->update($incoming + [
+                'synced_at' => $syncTimestamp,
+                'last_sync_log_id' => $syncLogId,
+            ]);
+            $totalUpdated++;
         }
 
         return [

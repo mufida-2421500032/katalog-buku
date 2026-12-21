@@ -23,10 +23,10 @@ class BookController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'author_name' => ['nullable', 'string', 'max:255'],
             'first_publish_year' => ['nullable', 'integer', 'min:0', 'max:2100'],
-            'synced_at' => ['nullable', 'date'],
         ]);
 
-        $book = Book::create($validated);
+        // synced_at = waktu penulisan terakhir, selalu dari server.
+        $book = Book::create($validated + ['synced_at' => now()]);
 
         return response()->json([
             'message' => 'Buku berhasil ditambahkan.',
@@ -48,10 +48,15 @@ class BookController extends Controller
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'author_name' => ['nullable', 'string', 'max:255'],
             'first_publish_year' => ['nullable', 'integer', 'min:0', 'max:2100'],
-            'synced_at' => ['nullable', 'date'],
         ]);
 
-        $book->update($validated);
+        $book->fill($validated);
+
+        // Hanya perubahan nyata yang dihitung sebagai penulisan baru.
+        if ($book->isDirty()) {
+            $book->synced_at = now();
+            $book->save();
+        }
 
         return response()->json([
             'message' => 'Buku berhasil diperbarui.',

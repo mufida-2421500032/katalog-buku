@@ -18,7 +18,6 @@ class SyncOpenLibraryBooksJob implements ShouldQueue
     public function __construct(
         public string $query = 'laravel',
         public int $limit = 10,
-        public ?string $syncedAt = null,
         public ?int $syncLogId = null,
     ) {}
 
@@ -47,11 +46,7 @@ class SyncOpenLibraryBooksJob implements ShouldQueue
         }
 
         try {
-            $incomingSyncedAt = $this->syncedAt
-                ? CarbonImmutable::parse($this->syncedAt)
-                : CarbonImmutable::now();
-
-            $result = $syncService->sync($this->query, $this->limit, $incomingSyncedAt, $log->id);
+            $result = $syncService->sync($this->query, $this->limit, $log->id);
 
             $log->update([
                 'finished_at' => CarbonImmutable::now(),
