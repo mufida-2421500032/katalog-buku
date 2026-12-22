@@ -1,0 +1,53 @@
+{
+  "numFound": 60,
+  "start": 0,
+  "numFoundExact": true,
+  "num_found": 60,
+  "documentation_url": "https://openlibrary.org/dev/docs/api/search",
+  "q": "laravel",
+  "offset": null,
+  "docs": [
+    {
+      "author_name": [
+        "Sir Max Beerbohm"
+      ],
+      "first_publish_year": 2019,
+      "key": "/works/OL30423135W",
+      "last_modified_i": 1680716654,
+      "title": "Laravel"
+    },
+    {
+      "author_name": [
+        "Sanjib Sinha"
+      ],
+      "first_publish_year": 2019,
+      "key": "/works/OL22070359W",
+      "last_modified_i": 1795492747,
+      "title": "Beginning Laravel"
+    },
+    {
+      "author_name": [
+        "David Carr"
+      ],
+      "first_publish_year": 2021,
+      "key": "/works/OL27554202W",
+      "last_modified_i": 1646259212,
+      "title": "Laravel"
+    },
+    {
+      "first_publish_year": 2020,
+      "key": "/works/OL24228092W",
+      "last_modified_i": 1622822423,
+      "title": "Laravel Secrets"
+    },
+    {
+      "author_name": [
+        "Matt Stauffer"
+      ],
+      "first_publish_year": 2016,
+      "key": "/works/OL19546322W",
+      "last_modified_i": 1795492747,
+      "title": "Laravel"
+    }
+  ]
+}
