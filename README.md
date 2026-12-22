@@ -123,10 +123,10 @@ php artisan test --testdox
 
 Tes memakai SQLite in-memory (`phpunit.xml`), sehingga tidak menyentuh database MySQL.
 Respons Open Library pada tes **disimulasikan** dengan `Http::fake()` — termasuk HTTP 429
-dan timeout. Bukti uji terhadap API asli ada pada koleksi Postman di `docs/postman/`
-dan dijelaskan dalam laporan. Daftar kasus uji: `docs/postman-checklist.md`.
+dan timeout. Bukti uji terhadap API asli ada pada koleksi insomnia di `docs/insomnia/`
+dan dijelaskan dalam laporan. Daftar kasus uji: `docs/api-test-checklist.md`.
 
 ## Dokumentasi tambahan
 
 - `docs/openlibrary-mapping.md` — endpoint, parameter, batas laju, dan pemetaan field.
-- `docs/postman-checklist.md` — checklist kasus uji Postman.
+- `docs/api-test-checklist.md` — checklist kasus uji Postman.

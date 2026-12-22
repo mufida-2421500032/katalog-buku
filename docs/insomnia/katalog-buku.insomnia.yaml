@@ -1,0 +1,46 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: My first collection
+meta:
+  id: wrk_73725d6bad9944819f486ea71f7f68e1
+  created: 1797851382457
+  modified: 1797851382457
+  description: ""
+collection:
+  - url: http://127.0.0.1:8000/api/books/sync
+    name: New Request
+    meta:
+      id: req_6bcb0dc4501342b2baa2b010b836d48a
+      created: 1797851382841
+      modified: 1797896558351
+      isPrivate: false
+      description: ""
+      sortKey: -1797851382842
+    method: POST
+    body:
+      mimeType: application/json
+      text: '{ "q": "laravel", "limit": 999 }'
+    headers:
+      - name: Content-Type
+        value: application/json
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_6306c8ab7352c514f6e2a94ec246f61c10dda87d
+    created: 1797851382470
+    modified: 1797851382470
+environments:
+  name: Base Environment
+  meta:
+    id: env_6306c8ab7352c514f6e2a94ec246f61c10dda87d
+    created: 1797851382465
+    modified: 1797851382465
+    isPrivate: false

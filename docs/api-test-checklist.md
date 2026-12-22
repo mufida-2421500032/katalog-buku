@@ -1,6 +1,6 @@
-# Checklist Kasus Uji Postman
+# Checklist Kasus Uji insomnia
 
-Jalankan sendiri di **Postman Desktop** (Cloud Agent tidak bisa mengakses `127.0.0.1`).
+Jalankan sendiri di **Insomnia Desktop** (Cloud Agent tidak bisa mengakses `127.0.0.1`).
 Isi kolom **Hasil aktual** dan **Lolos/Gagal** berdasarkan yang benar-benar Anda lihat.
 Jangan mengubah log atau screenshot setelah diambil.
 
@@ -42,7 +42,7 @@ Jangan mengubah log atau screenshot setelah diambil.
 
 Catatan: waktu pada respons berformat UTC (`…Z`); Indonesia Barat = UTC+7.
 
-## C. Tidak dapat diuji di Postman terhadap API asli
+## C. Tidak dapat diuji di insomnia terhadap API asli
 
 HTTP 429 dari Open Library, `Retry-After`, dan timeout sulit dipicu secara wajar tanpa
 membanjiri layanan publik. Kasus ini dibuktikan lewat simulasi `Http::fake()` pada
@@ -53,6 +53,6 @@ bukti ini **simulasi**, bukan hasil dari API asli.
 
 1. Setelah semua request dijalankan, simpan respons penting lewat **Save Response → Save as example**.
 2. Ekspor koleksi: **… → Export → Collection v2.1** → simpan sebagai
-   `docs/postman/katalog-buku.postman_collection.json`.
+   `docs/insomnia/katalog-buku.insomnia_collection.json`.
 3. Jalankan **Run collection** bila perlu, lalu screenshot ringkasan hasil.
 4. Pastikan isi berkas ekspor tidak memuat data pribadi atau token, lalu commit.
